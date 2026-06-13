@@ -1,8 +1,14 @@
 # Running with Providers
 
-Use this page to wire tools into a provider request and execute returned tool calls.
+The flow is the same for each provider:
 
-## Shared Setup
+1. Create decorated tools.
+2. Put them in a provider collection.
+3. Pass `collection.tools()` to the provider request.
+4. Run returned tool calls with `collection.invoke_fn(...)`.
+5. Send the tool result back through your normal provider conversation flow.
+
+## Shared Tool
 
 ```python
 from typing import Annotated
@@ -15,7 +21,7 @@ from ai_agents.tool import tool
 @tool()
 def say_hello(name: Annotated[str, Field(description="Name of the person to greet")]) -> str:
     """
-    Use this function to say hello to someone
+    Say hello to someone.
     """
     return f"Hello, {name}!"
 ```
@@ -40,14 +46,13 @@ message = client.chat.completions.create(
     ],
 )
 
-result = collection.invoke_fn(message.choices[0].message.tool_calls[0])
+tool_call = message.choices[0].message.tool_calls[0]
+result = collection.invoke_fn(tool_call)
 
 payload = result["say_hello"]
 print(payload.result)
 print(payload.extras["tool_call_id"])
 ```
-
-Read tool output from `payload.result`. The OpenAI adapter also sets `tool_call_id` in `payload.extras`.
 
 ## Anthropic
 
@@ -70,7 +75,7 @@ message = client.messages.create(
     ],
 )
 
-tool_use = next(filter(lambda block: isinstance(block, ToolUseBlock), message.content))
+tool_use = next(block for block in message.content if isinstance(block, ToolUseBlock))
 result = collection.invoke_fn(tool_use)
 
 payload = result["say_hello"]
@@ -100,18 +105,19 @@ response = client.models.generate_content(
     config=config,
 )
 
-result = collection.invoke_fn(response.function_calls[0])
+tool_call = response.function_calls[0]
+result = collection.invoke_fn(tool_call)
 
 payload = result["say_hello"]
 print(payload.result)
 print(payload.extras)
 ```
 
-Gemini does not populate a provider-specific `tool_call_id` in the same way, so `extras` is commonly `None`.
+Gemini commonly returns `None` for `payload.extras`.
 
 ## Multiple Tool Calls
 
-You can execute multiple tool calls through one collection invocation:
+Pass multiple calls to `invoke_fn(...)`.
 
 ```python
 results = collection.invoke_fn(
@@ -125,32 +131,10 @@ second = results["tool_name_2"].result
 
 ## Async Invocation
 
-Use `collection.invoke_fn(...)` and `collection.invoke_fn_async(...)`:
-
-- `invoke_fn(...)`
-- `invoke_fn_async(...)`
-
-Example:
+Use `invoke_fn_async(...)` in async code.
 
 ```python
 results = await collection.invoke_fn_async(function_call)
 ```
 
-It resolves synchronous tools directly and awaits async tools inside the collection.
-
-## Serving an LLM Integration
-
-Use this loop in your application:
-
-1. Build the provider-specific collection during app startup.
-2. Pass `collection.tools()` into the provider request.
-3. Detect tool call objects in the provider response.
-4. Execute them with `collection.invoke_fn(...)`.
-5. Feed the tool result back into your provider conversation loop.
-
-This keeps:
-
-- tool schema generation centralized
-- validation inside the library
-- provider-specific payload parsing inside the collection
-- your app focused on orchestration instead of per-provider tool plumbing
+The same collection can execute sync and async tools.

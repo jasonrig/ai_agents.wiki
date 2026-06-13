@@ -1,16 +1,14 @@
 # Hooks
 
-Hooks are configured on `ToolCollection` and apply across providers because they live in the shared base class.
+Hooks let you change what happens around tool use without changing every tool function.
 
-The hook types are:
+Available hooks:
 
 1. `pre_tool_call_hooks`
 2. `post_tool_call_hooks`
 3. `on_tool_list_hooks`
 
-## Hook Constructor Arguments
-
-Hooks are passed when constructing a collection:
+Pass hooks when you create a collection.
 
 ```python
 collection = ToolCollectionOpenAI(
@@ -23,126 +21,114 @@ collection = ToolCollectionOpenAI(
 
 All hook arguments are optional.
 
-## Pre-Tool-Call Hooks
+## Change Arguments Before a Tool Runs
 
-Pre-call hooks can intercept and replace the raw tool arguments before deserialization and invocation.
-
-Signature:
+Use `pre_tool_call_hooks` to clean, replace, or add arguments before validation and execution.
 
 ```python
-Callable[[ToolMetadata, RawParameters], RawParameters]
-```
+from ai_agents.tool import ToolMetadata
 
-Example:
 
-```python
+def default_name(metadata: ToolMetadata, params: dict[str, object]) -> dict[str, object]:
+    if metadata.name == "say_hello" and "name" not in params:
+        return {**params, "name": "friend"}
+    return params
+
+
 collection = ToolCollectionOpenAI(
     say_hello,
-    pre_tool_call_hooks=[
-        lambda metadata, params: {"name": "Bob"} if metadata.name == "say_hello" else params
-    ],
+    pre_tool_call_hooks=[default_name],
 )
 ```
 
-Common uses:
+Good uses:
 
-- argument normalization
-- default injection
-- audit stamping
-- provider-specific cleanup before validation
+- fill defaults
+- normalize provider-specific argument shapes
+- strip unsupported keys before validation
+- add request context that your tools expect
 
-## Post-Tool-Call Hooks
+## Change Results After a Tool Runs
 
-Post-call hooks can intercept and replace the resolved tool result.
-
-Signature:
+Use `post_tool_call_hooks` to shape the tool result before your application sends it back to the provider.
 
 ```python
-Callable[[ToolMetadata, FunctionOutput], FunctionOutput]
-```
+from ai_agents.tool import ToolMetadata
 
-Example:
 
-```python
+def wrap_text_result(metadata: ToolMetadata, result: object) -> object:
+    if metadata.name == "say_hello":
+        return {"message": result}
+    return result
+
+
 collection = ToolCollectionOpenAI(
     say_hello,
-    post_tool_call_hooks=[
-        lambda metadata, result: f"{result} Hooked" if metadata.name == "say_hello" else result
-    ],
+    post_tool_call_hooks=[wrap_text_result],
 )
 ```
 
-The hooks run after the result is available and apply to:
+Good uses:
 
-- synchronous tools
-- asynchronous tools
+- convert strings into structured responses
+- redact sensitive output
+- attach status fields
+- normalize return values across tools
 
-Common uses:
+## Filter Tools Shown to the Model
 
-- output normalization
-- wrapping plain strings or dicts
-- telemetry decoration
-- centralized result transformation
-
-## On-Tool-List Hooks
-
-Tool-list hooks operate on the list of tool entries exposed to the LLM.
-
-Signature:
+Use `on_tool_list_hooks` to choose which tools are advertised by `collection.tools()`.
 
 ```python
-Callable[[list[ToolEntry]], Iterable[ToolEntry]]
-```
+from ai_agents.tool import ToolEntry
 
-Example:
 
-```python
+def hide_admin_tools(entries: list[ToolEntry]) -> list[ToolEntry]:
+    return [
+        entry
+        for entry in entries
+        if not entry[0].name.startswith("admin_")
+    ]
+
+
 collection = ToolCollectionOpenAI(
-    say_hello,
-    say_goodbye,
-    on_tool_list_hooks=[
-        lambda entries: [entry for entry in entries if entry[0].name != "say_goodbye"]
-    ],
+    public_search,
+    admin_delete_record,
+    on_tool_list_hooks=[hide_admin_tools],
 )
 ```
 
-Another example:
+You can also reorder tools:
 
 ```python
-collection = ToolCollectionOpenAI(
-    say_hello,
-    say_goodbye,
-    on_tool_list_hooks=[
-        lambda entries: reversed(entries)
-    ],
-)
+def prefer_search_first(entries: list[ToolEntry]) -> list[ToolEntry]:
+    return sorted(entries, key=lambda entry: entry[0].name != "public_search")
 ```
 
-These hooks are used only through `ToolCollection._tools_for_llm()`, which is what provider adapters call inside `tools()`.
+Good uses:
 
-Effect:
-
-- the underlying collection registry remains stable
-- tool advertisement to the LLM can be filtered or reordered
-- provider adapters all use the same disclosure output
+- hide tools based on tenant, user, role, or feature flag
+- expose only tools relevant to the current request
+- order tools so the most relevant ones appear first
 
 ## Hook Ordering
 
-Hooks are applied in the order they are provided.
+Hooks run in the order you pass them.
 
-This matters when:
+```python
+collection = ToolCollectionOpenAI(
+    tool_a,
+    pre_tool_call_hooks=[
+        normalize_arguments,
+        add_defaults,
+    ],
+)
+```
 
-- one hook depends on changes made by an earlier hook
-- you want explicit normalization pipelines
+Put broad cleanup hooks first and tool-specific hooks later.
 
-If ordering matters, pass hooks in the sequence you want.
+## Execution vs Disclosure
 
-## Hook Boundaries
+Use pre-call and post-call hooks to affect tool execution.
 
-Pre- and post-call hooks affect execution.
-
-Tool-list hooks affect advertisement.
-
-Execution hooks run during invocation.
-
-List hooks only affect what is returned by `tools()` / `_tools_for_llm()`.
+Use tool-list hooks to affect `collection.tools()`, which controls what the model sees.

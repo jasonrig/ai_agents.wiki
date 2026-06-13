@@ -1,6 +1,8 @@
 # Creating and Decorating Tools
 
-Use `@tool(...)` to register a callable as a tool.
+A tool is a typed Python callable decorated with `@tool()`.
+
+Use normal Python annotations for validation. Use `Annotated[..., Field(...)]` when you want useful parameter descriptions in the schema shown to the model.
 
 ## Basic Function Tool
 
@@ -15,26 +17,26 @@ from ai_agents.tool import tool
 @tool()
 def say_hello(name: Annotated[str, Field(description="Name of the person to greet")]) -> str:
     """
-    Use this function to say hello to someone
+    Say hello to someone.
     """
     return f"Hello, {name}!"
 ```
 
-The decorator stores:
+By default:
 
-- a tool name: `say_hello`
-- a tool description: the docstring
-- an input schema: from type hints plus `Field(...)`
-- sync/async behavior: from the callable itself
+- the function name becomes the tool name
+- the docstring becomes the tool description
+- parameter annotations become the input schema
+- sync and async functions are both supported
 
-## Providing Name and Description Explicitly
+## Set the Tool Name or Description
 
-Use decorator arguments to set name or description:
+Pass `name` or `description` when the Python function name is not what you want the model to see.
 
 ```python
 @tool(
     name="convert_temperature",
-    description="Convert temperatures between Celsius and Fahrenheit",
+    description="Convert temperatures between Celsius and Fahrenheit.",
 )
 def temp_convert(
     value: Annotated[float, Field(description="Temperature value to convert")],
@@ -50,9 +52,9 @@ def temp_convert(
     raise ValueError("Unsupported conversion")
 ```
 
-## Documenting Parameters
+## Describe Parameters
 
-Parameter descriptions are taken from `Annotated[..., Field(...)]` metadata.
+Parameter descriptions help the model call the tool correctly.
 
 ```python
 @tool()
@@ -61,16 +63,27 @@ def format_currency(
     currency: Annotated[str, Field(description="Three-letter currency code")],
 ) -> str:
     """
-    Format an amount with a currency code
+    Format an amount with a currency code.
     """
     return f"{currency} {amount:.2f}"
 ```
 
-If you skip `Field(...)`, typing still works; you just lose parameter descriptions in the generated schema.
+Plain annotations still work:
+
+```python
+@tool()
+def double(value: int) -> int:
+    """
+    Double an integer.
+    """
+    return value * 2
+```
+
+Use `Field(description=...)` for arguments where the model needs extra context.
 
 ## Async Tools
 
-Async tools are supported directly:
+Decorate async functions the same way.
 
 ```python
 import asyncio
@@ -81,50 +94,30 @@ async def say_hello_async(
     name: Annotated[str, Field(description="Name of the person to greet")]
 ) -> str:
     """
-    Use this function to say hello to someone asynchronously
+    Say hello to someone asynchronously.
     """
     await asyncio.sleep(0.1)
     return f"Hello, {name}!"
 ```
 
-The decorator records async/sync behavior so collection invocation uses the correct path.
+Use `collection.invoke_fn_async(...)` when your application flow is async.
 
-## Class-Based Tools
+## Callable Objects
 
-Any callable object can be decorated as a tool:
+Callable objects can be tools too.
 
 ```python
-@tool(description="A greeting tool")
+@tool(description="Say hello to someone.")
 class SayHello:
     def __call__(self, name: str) -> str:
         return f"Hello, {name}!"
 ```
 
-For callable objects, the library inspects `__call__` to build metadata, and the object itself is invoked.
+Use this when the tool needs constructor configuration or shared state.
 
-## Tool Metadata
+## Calling a Tool Directly
 
-Stored metadata includes:
-
-- `name`
-- `description`
-- `model` (the generated Pydantic input model)
-- `is_async`
-
-You can retrieve it with:
-
-```python
-from ai_agents.tool import tool_metadata
-
-metadata = tool_metadata(say_hello)
-print(metadata.name)
-print(metadata.description)
-print(metadata.is_async)
-```
-
-## Calling Tools with Validated Parameters
-
-Use `call_with_params(...)` to validate and call with a raw payload.
+Use `call_with_params(...)` when you want to validate a raw payload and call a tool outside a provider flow.
 
 ```python
 from ai_agents.tool import call_with_params
@@ -132,21 +125,19 @@ from ai_agents.tool import call_with_params
 result = call_with_params(say_hello, {"name": "Alice"})
 ```
 
-It accepts either:
+The payload can be a Python `dict` or a JSON string.
 
-- a JSON string
-- a Python `dict`
+## Inspecting Tool Information
 
-and validates that payload against the generated input model before calling the tool.
-
-## Input Schema Generation
-
-Use `input_schema(...)` to inspect the shared schema:
+Use these helpers when you need to inspect a decorated tool:
 
 ```python
-from ai_agents.tool import input_schema
+from ai_agents.tool import input_schema, tool_metadata
 
+metadata = tool_metadata(say_hello)
 schema = input_schema(say_hello)
-```
 
-Provider adapters use this shared schema and transform it into the provider-specific tool-list format.
+print(metadata.name)
+print(metadata.description)
+print(schema)
+```
