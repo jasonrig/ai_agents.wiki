@@ -73,6 +73,15 @@ print(payload.extras)
 
 `payload.extras` contains provider-specific data when available, such as an OpenAI or Anthropic tool call id.
 
+## Visible Tool Metadata
+
+Use `collection.visible_tools()` when you need the hook-filtered tool list without provider-specific schema objects.
+
+```python
+for metadata in collection.visible_tools():
+    print(metadata.name, metadata.description)
+```
+
 ## Async Execution
 
 Use `invoke_fn_async(...)` in async application code.

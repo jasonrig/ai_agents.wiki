@@ -111,6 +111,21 @@ Good uses:
 - expose only tools relevant to the current request
 - order tools so the most relevant ones appear first
 
+## Inspect Visible Tools
+
+Use `collection.visible_tools()` when application code needs the active tool set after `on_tool_list_hooks` have run.
+
+```python
+visible_names = [metadata.name for metadata in collection.visible_tools()]
+```
+
+This is useful for:
+
+- building a forced tool-call allowlist
+- logging which tools were available for a request
+- checking role or tenant policy decisions
+- configuring provider-specific tool-choice settings without reading provider schema objects
+
 ## Hook Ordering
 
 Hooks run in the order you pass them.
