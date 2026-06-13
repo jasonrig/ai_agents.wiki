@@ -1,17 +1,17 @@
 # ai_agents Wiki
 
-`ai_agents` is a small Python framework for exposing typed Python callables as LLM tools across OpenAI, Anthropic, and Google Gemini.
+`ai_agents` provides typed Python callables as LLM tools across OpenAI, Anthropic, and Google Gemini.
 
-This wiki is organized around the main extension points in the library:
+Start with these pages:
 
 - [Creating and Decorating Tools](Creating-and-Decorating-Tools)
 - [Provider Collections](Provider-Collections)
 - [Hooks](Hooks)
 - [Running with Providers](Running-with-Providers)
 
-## Core Model
+## Core Flow
 
-At a high level, the library has four moving parts:
+The flow is:
 
 1. Decorate a function or callable object with `@tool(...)`.
 2. Put one or more tools into a provider-specific `ToolCollection`.
@@ -48,7 +48,7 @@ The `@tool()` decorator captures:
 - the input schema derived from annotations
 - whether the callable is synchronous or asynchronous
 
-The collection then adapts that shared tool definition to a provider-specific schema.
+Pass that tool definition through a provider collection to get the provider schema.
 
 ## What to Read Next
 

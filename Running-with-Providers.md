@@ -1,6 +1,6 @@
 # Running with Providers
 
-This page shows the full “advertise tools, let the LLM choose one, then run it” flow for each provider.
+Use this page to wire tools into a provider request and execute returned tool calls.
 
 ## Shared Setup
 
@@ -47,7 +47,7 @@ print(payload.result)
 print(payload.extras["tool_call_id"])
 ```
 
-Use `payload.result` for the actual tool output. The OpenAI adapter also preserves `tool_call_id` in `payload.extras`.
+Read tool output from `payload.result`. The OpenAI adapter also sets `tool_call_id` in `payload.extras`.
 
 ## Anthropic
 
@@ -125,7 +125,7 @@ second = results["tool_name_2"].result
 
 ## Async Invocation
 
-The library supports both sync and async tools transparently through:
+Use `collection.invoke_fn(...)` and `collection.invoke_fn_async(...)`:
 
 - `invoke_fn(...)`
 - `invoke_fn_async(...)`
@@ -136,14 +136,11 @@ Example:
 results = await collection.invoke_fn_async(function_call)
 ```
 
-The collection resolves:
-
-- synchronous tools directly
-- asynchronous tools by awaiting them internally
+It resolves synchronous tools directly and awaits async tools inside the collection.
 
 ## Serving an LLM Integration
 
-In a typical application server, the control flow looks like this:
+Use this loop in your application:
 
 1. Build the provider-specific collection during app startup.
 2. Pass `collection.tools()` into the provider request.
@@ -151,9 +148,9 @@ In a typical application server, the control flow looks like this:
 4. Execute them with `collection.invoke_fn(...)`.
 5. Feed the tool result back into your provider conversation loop.
 
-That keeps:
+This keeps:
 
 - tool schema generation centralized
 - validation inside the library
 - provider-specific payload parsing inside the collection
-- your application focused on orchestration rather than per-provider tool plumbing
+- your app focused on orchestration instead of per-provider tool plumbing

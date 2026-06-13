@@ -1,6 +1,6 @@
 # Creating and Decorating Tools
 
-The `@tool(...)` decorator is the canonical way to register a callable for use with the library.
+Use `@tool(...)` to register a callable as a tool.
 
 ## Basic Function Tool
 
@@ -20,7 +20,7 @@ def say_hello(name: Annotated[str, Field(description="Name of the person to gree
     return f"Hello, {name}!"
 ```
 
-This gives the library enough information to derive:
+The decorator stores:
 
 - a tool name: `say_hello`
 - a tool description: the docstring
@@ -29,7 +29,7 @@ This gives the library enough information to derive:
 
 ## Providing Name and Description Explicitly
 
-Use decorator arguments when you want to override the function name or docstring:
+Use decorator arguments to set name or description:
 
 ```python
 @tool(
@@ -66,7 +66,7 @@ def format_currency(
     return f"{currency} {amount:.2f}"
 ```
 
-If you skip `Field(...)`, the type still works, but you lose parameter-level descriptions in the generated tool schema.
+If you skip `Field(...)`, typing still works; you just lose parameter descriptions in the generated schema.
 
 ## Async Tools
 
@@ -87,7 +87,7 @@ async def say_hello_async(
     return f"Hello, {name}!"
 ```
 
-The decorator records that the callable is async, and `ToolCollection.invoke_fn(...)` / `invoke_fn_async(...)` resolve it correctly.
+The decorator records async/sync behavior so collection invocation uses the correct path.
 
 ## Class-Based Tools
 
@@ -100,11 +100,11 @@ class SayHello:
         return f"Hello, {name}!"
 ```
 
-For callable objects, the library inspects `__call__` to build metadata, but the original object remains what gets invoked.
+For callable objects, the library inspects `__call__` to build metadata, and the object itself is invoked.
 
 ## Tool Metadata
 
-The decorator stores metadata on the callable. Internally, that metadata includes:
+Stored metadata includes:
 
 - `name`
 - `description`
@@ -124,7 +124,7 @@ print(metadata.is_async)
 
 ## Calling Tools with Validated Parameters
 
-The low-level helper is `call_with_params(...)`:
+Use `call_with_params(...)` to validate and call with a raw payload.
 
 ```python
 from ai_agents.tool import call_with_params
@@ -141,7 +141,7 @@ and validates that payload against the generated input model before calling the 
 
 ## Input Schema Generation
 
-You can inspect the provider-agnostic JSON schema with:
+Use `input_schema(...)` to inspect the shared schema:
 
 ```python
 from ai_agents.tool import input_schema

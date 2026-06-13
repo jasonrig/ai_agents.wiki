@@ -1,6 +1,6 @@
 # Provider Collections
 
-`ToolCollection` is the shared base class. Provider-specific collections adapt the shared tool registry to the schema expected by each SDK.
+`ToolCollection` is the shared base class. Provider collections adapt the shared registry to each provider schema.
 
 Available provider adapters in this repository:
 
@@ -10,20 +10,13 @@ Available provider adapters in this repository:
 
 ## Shared Responsibilities
 
-Every provider collection inherits from `ToolCollection` and is responsible for two things:
+Each provider collection does two things:
 
 1. `tools(...)`
-   Return the provider-specific tool-list payload that is passed to the SDK.
+   Build and return the provider-specific tool-list payload.
 
 2. `extract_parameters(...)`
-   Convert a provider-specific tool-call object into a shared `FunctionInputPayload`.
-
-The base class handles:
-
-- storing the registered tools
-- invoking tools with validated parameters
-- sync/async resolution
-- hook application
+   Convert a provider tool-call object into a shared `FunctionInputPayload`.
 
 ## OpenAI Collection
 
@@ -82,7 +75,7 @@ Gemini uses `Tool` objects containing `FunctionDeclaration` instances.
 
 ## Building a New Provider Collection
 
-If you want to add another provider, follow the same pattern:
+Add another provider with this pattern:
 
 ```python
 from typing import Any, List
@@ -129,4 +122,4 @@ Each `FunctionOutputPayload` contains:
 - `result`: the actual tool return value
 - `extras`: provider-specific metadata such as `tool_call_id`
 
-That lets provider adapters preserve external metadata without changing the tool implementation itself.
+This keeps provider metadata while leaving tool code unchanged.

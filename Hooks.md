@@ -2,7 +2,7 @@
 
 Hooks are configured on `ToolCollection` and apply across providers because they live in the shared base class.
 
-The current hook types are:
+The hook types are:
 
 1. `pre_tool_call_hooks`
 2. `post_tool_call_hooks`
@@ -44,7 +44,7 @@ collection = ToolCollectionOpenAI(
 )
 ```
 
-This is useful for:
+Common uses:
 
 - argument normalization
 - default injection
@@ -72,12 +72,12 @@ collection = ToolCollectionOpenAI(
 )
 ```
 
-These hooks run after the tool result is available, so they apply cleanly to both:
+The hooks run after the result is available and apply to:
 
 - synchronous tools
 - asynchronous tools
 
-Typical uses:
+Common uses:
 
 - output normalization
 - wrapping plain strings or dicts
@@ -120,11 +120,11 @@ collection = ToolCollectionOpenAI(
 
 These hooks are used only through `ToolCollection._tools_for_llm()`, which is what provider adapters call inside `tools()`.
 
-That means:
+Effect:
 
 - the underlying collection registry remains stable
 - tool advertisement to the LLM can be filtered or reordered
-- provider adapters all share the same disclosure logic
+- provider adapters all use the same disclosure output
 
 ## Hook Ordering
 
@@ -135,7 +135,7 @@ This matters when:
 - one hook depends on changes made by an earlier hook
 - you want explicit normalization pipelines
 
-If you need deterministic transformations, make the sequence order part of your design.
+If ordering matters, pass hooks in the sequence you want.
 
 ## Hook Boundaries
 
@@ -143,7 +143,6 @@ Pre- and post-call hooks affect execution.
 
 Tool-list hooks affect advertisement.
 
-That separation is intentional:
+Execution hooks run during invocation.
 
-- use call hooks to change behavior of actual tool execution
-- use list hooks to control what the LLM sees
+List hooks only affect what is returned by `tools()` / `_tools_for_llm()`.
