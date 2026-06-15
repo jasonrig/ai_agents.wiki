@@ -10,6 +10,7 @@ Use it when you want to:
 - keep provider payload handling out of your tool functions
 - add hooks for argument cleanup, result shaping, or tool disclosure
 - inspect the currently visible tool set after disclosure hooks run
+- tag tools so hooks and application code can group or filter them
 
 ## Quick Start
 

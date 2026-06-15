@@ -52,6 +52,18 @@ def temp_convert(
     raise ValueError("Unsupported conversion")
 ```
 
+## Add Tags
+
+Use `tags` to group tools for filtering, policy checks, telemetry, or UI display.
+
+```python
+@tool(description="Search public docs.", tags={"search", "public"})
+def search_docs(query: str) -> list[str]:
+    return run_search(query)
+```
+
+Tags are available from `tool_metadata(...)`, `collection.visible_tools()`, and hook metadata.
+
 ## Describe Parameters
 
 Parameter descriptions help the model call the tool correctly.

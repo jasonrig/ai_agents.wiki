@@ -111,6 +111,13 @@ Good uses:
 - expose only tools relevant to the current request
 - order tools so the most relevant ones appear first
 
+Tags are a convenient way to drive this filtering:
+
+```python
+def public_tools_only(entries: list[ToolEntry]) -> list[ToolEntry]:
+    return [entry for entry in entries if "public" in entry[0].tags]
+```
+
 ## Inspect Visible Tools
 
 Use `collection.visible_tools()` when application code needs the active tool set after `on_tool_list_hooks` have run.
